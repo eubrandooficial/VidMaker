@@ -77,3 +77,14 @@ dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
  main{border-right:1px solid var(--line)}
 }
 @media(max-height:480px){button,select,input,.btn{min-height:36px}#nav button{min-height:44px}#top{padding:4px 12px}#top button{min-height:32px}#app{grid-template-columns:64px minmax(240px,1fr) minmax(0,1fr)}}
+
+/* visual "estúdio de brinquedos": palco com pinos de bloco e botões com volume */
+:root{--bg:#10142b;--panel:#171c3a;--card:#20274d;--field:#2b3362;--line:#3b447c;--mut:#aeb5de;--ac:#ffcf33;--ac2:#4fd1ff}
+#stage{background:radial-gradient(circle,#ffffff14 5px,#0000 6px) 0 0/28px 28px,radial-gradient(120% 90% at 50% 0,#384390,var(--bg) 75%)}
+h3{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font:800 17px "Baloo 2",system-ui;color:var(--tx)}
+h3 .i{color:var(--ac)}
+.card{border:0;box-shadow:inset 0 1px #ffffff14,0 4px 0 #0b0e22}
+.chips button{box-shadow:0 3px 0 #141936}
+.chips button:active,.cta:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+.cta{box-shadow:0 4px 0 #b87400}.cta.big{box-shadow:0 6px 0 #b87400}
+#nav button{border-radius:14px}

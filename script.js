@@ -405,7 +405,7 @@ const POSES = ['explicar','apontar','pensar','surpreso','comemorar','andar','ace
 const BGS = ['sala','cidade','espaco','natureza','laboratorio','oceano','praia','neve','deserto','escola','palco','quarto'];
 const LOOK_DEFAULT = { modelo:'r6', pele:'#ffcc99', camisa:'#2f7de1', detalhe:'#ffffff', calca:'#2b3348', sapato:'#1b1d27',
   roupa:'lisa', perna:'calca', cabelo:'topete', corCabelo:'#4a2c1d', chapeu:'nenhum', corChapeu:'#e5484d',
-  oculos:'nenhum', rosto:'sorriso', olhos:'normal', bicho:'gato', cabeca:1, largura:1, contorno:1, tamanho:1, giro:0, sombra:'sim' };
+  oculos:'nenhum', rosto:'sorriso', olhos:'normal', bicho:'gato', cabeca:1, largura:1, contorno:1, tamanho:1, giro:0, sombra:'sim', extra:'nenhum', corExtra:'#e5484d', pernas:1, bracos:1, olhoTam:1, tinta:'#231b2b' };
 
 const rect = (x,y,w,h,c) => { ctx.fillStyle = c; ctx.fillRect(x,y,w,h); };
 const dot = (x,y,r,c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x,y,Math.max(0,r),0,7); ctx.fill(); };
@@ -433,6 +433,13 @@ function box(x0,x1,y0,y1,z0,z1) {
   const v = (i) => [i&1 ? x1 : x0, i&2 ? y1 : y0, i&4 ? z1 : z0];
   return [[4,5,7,6],[1,0,2,3],[5,1,3,7],[0,4,6,2],[6,7,3,2],[0,1,5,4]].map((f) => f.map(v));
 }
+/* bloco com cantos verticais chanfrados (sem emendas entre camisa e pele) */
+function prism(x0,x1,y0,y1,z0,z1,b=.11) {
+  const p = [[x0+b,z1],[x1-b,z1],[x1,z1-b],[x1,z0+b],[x1-b,z0],[x0+b,z0],[x0,z0+b],[x0,z1-b]];
+  const F = p.map(([x,z],i) => { const [X,Z] = p[(i+1)%8], f = [[x,y0,z],[X,y0,Z],[X,y1,Z],[x,y1,z]]; f.soft = i%2 === 0 ? false : true; return f; });
+  F.push(p.map(([x,z]) => [x,y1,z]), p.map(([x,z]) => [x,y0,z]).reverse());
+  return F;
+}
 /* sólido de revolução: perfil = [[raio, altura], ...] de baixo para cima */
 function lathe(prof, seg = 20, capTop = true, capBottom = true, from = 0, to = Math.PI*2) {
   const F = [], at = (r,y,a) => [Math.sin(a)*r, y, Math.cos(a)*r];
@@ -457,13 +464,13 @@ function solid(faces, tf, color, v, opts = {}) {
     const facing = dot3(n, sub3(CAM, w[0]));
     if (facing <= 0 && !opts.double) continue;
     const z = w.reduce((a,p) => a+p[2], 0)/w.length;
-    list.push({ pts: w.map((p) => project(p,v)), z, k: .68 + .42*Math.max(0, dot3(facing > 0 ? n : n.map((q) => -q), LIGHT)) });
+    list.push({ soft: f.soft, pts: w.map((p) => project(p,v)), z, k: .68 + .42*Math.max(0, dot3(facing > 0 ? n : n.map((q) => -q), LIGHT)) });
   }
   list.sort((a,b) => a.z - b.z);
   for (const q of list) {
     const c = shade(color, state.look.sombra === 'sim' ? q.k : 1);
     poly(q.pts, c, c, 1.2);
-    if (opts.edge) poly(q.pts, null, '#14101c55', v.U*.022*state.look.contorno);
+    if (opts.edge && !q.soft) poly(q.pts, null, '#14101c55', v.U*.022*state.look.contorno);
   }
 }
 function ball(c, r, color, tf, v) {
@@ -499,8 +506,8 @@ function r6(sc, t, mouth, view, logo) {
   const root = (p) => rY(add3(rX(sub3(p,[0,2,0]), P.lean), [0,2,0]), yaw);
   const joint = (pivot, rx, rz, side) => (p) => add3(rZ(rX(sub3(p,pivot), -rx), rz*side), pivot);
   const limb = (j) => (p) => root(j(p));
-  const arms = [['ar',1],['al',-1]].map(([k,side]) => ({ side, j: joint([1.5*side,3.5,0], P[k][0], P[k][1], side) }));
-  const legs = [['lr',1],['ll',-1]].map(([k,side]) => ({ side, j: joint([.5*side,2,0], P[k][0], P[k][1], side) }));
+  const arms = [['ar',1],['al',-1]].map(([k,side]) => ({ side, j: joint([side,3.5,0], P[k][0], P[k][1], side) }));
+  const legs = [['lr',1],['ll',-1]].map(([k,side]) => ({ side, j: joint([0,2,0], P[k][0], P[k][1], side) }));
   /* pés sempre no chão: o ponto mais baixo das pernas encosta no piso */
   view.lift = 0;
   let low = Infinity;
@@ -517,7 +524,7 @@ function r6(sc, t, mouth, view, logo) {
     const o = tf([(x0+x1)/2,3,0]), up = unit(sub3(tf([(x0+x1)/2,4,0]), o));
     const camY = dot3(sub3(CAM,o), up);
     const ordered = camY > 0 ? parts : [...parts].reverse();
-    for (const [y0,y1,color,inset] of ordered) solid(box(x0+inset, x1-inset, y0, y1, -.5+inset, .5-inset), tf, color, view, { edge });
+    for (const [y0,y1,color,inset] of ordered) solid(prism(x0+inset, x1-inset, y0, y1, -.5+inset, .5-inset), tf, color, view, { edge });
   };
   const sleeve = L.roupa === 'regata' ? 3.65 : L.roupa === 'lisa' || L.roupa === 'listrada' || L.roupa === 'icone' ? 3.05 : 2.45;
   const drawArm = (a) => {
@@ -533,8 +540,10 @@ function r6(sc, t, mouth, view, logo) {
     stack(limb(g.j), x0, x1, parts);
   };
   const torso = () => {
-    solid(box(-1,1,2,4,-.5,.5), root, L.camisa, view, { edge });
+    solid(prism(-1,1,2,4,-.5,.5), root, L.camisa, view, { edge });
     torsoDecals(root, view, logo);
+    if (L.extra === 'cachecol') { solid(prism(-.72,.72,3.74,4.08,-.6,.62), root, L.corExtra, view, { edge }); solid(box(.2,.55,3.0,3.75,.52,.64), root, L.corExtra, view, { edge }); }
+    if (L.extra === 'gravata') poly([[-.1,3.9],[.1,3.9],[.2,2.75],[0,2.5],[-.2,2.75]].map(([x,y]) => project(root([x,y,.52]),view)), L.corExtra);
   };
   const neck = (p) => root(add3(rZ(rY(rX(sub3(p,[0,4,0]), P.head[0]), P.head[1]), P.head[2]), [0,4,0]));
 
@@ -542,13 +551,14 @@ function r6(sc, t, mouth, view, logo) {
   for (const a of arms) items.push({ z: limb(a.j)([1.5*a.side,2.8,0])[2] - .05, draw: () => drawArm(a) });
   for (const g of legs) { const z = limb(g.j)([.5*g.side,.8,0])[2]; items.push({ z: z > .7 ? z : z - 3, draw: () => drawLeg(g) }); }
   if (L.cabelo === 'longo') items.push({ z:-9, draw: () => solid(box(-.96,.96,3.35,5.05,-.78,-.3), neck, L.corCabelo, view, { edge }) });
+  if (L.extra === 'capa') items.push({ z:-10, draw: () => solid([[[-1.05,3.95,-.55],[1.05,3.95,-.55],[1.6,.7,-1.1],[-1.6,.7,-1.1]]], root, L.corExtra, view, { double:true, edge }) });
   items.sort((a,b) => a.z - b.z).forEach((i) => i.draw());
 }
 
 function torsoDecals(tf, v, logo) {
   const L = state.look;
   if (dot3(sub3(tf([0,3,1.5]), tf([0,3,.5])), sub3(CAM, tf([0,3,.5]))) <= 0) return;
-  const F = (u,w) => project(tf([-1+2*u, 4-2*w, .505]), v);
+  const F = (u,w) => project(tf([-.89+1.78*u, 4-2*w, .505]), v);
   const q = (pts, c) => poly(pts.map(([a,b]) => F(a,b)), c);
   if (L.roupa === 'listrada') for (let w = .16; w < .95; w += .26) q([[0,w],[1,w],[1,w+.12],[0,w+.12]], L.detalhe);
   if (L.roupa === 'jaqueta') { q([[.3,0],[.7,0],[.62,1],[.38,1]], L.detalhe); line([F(.3,0),F(.38,1)], v.U*.06, shade(L.camisa,.6)); line([F(.7,0),F(.62,1)], v.U*.06, shade(L.camisa,.6)); }
@@ -612,8 +622,13 @@ function r6Head(tf, v, sc, t, mouth) {
     curls.sort((a,b) => tf(a)[2] - tf(b)[2]).forEach(([x,y,z,r]) => { if (hat === 'nenhum' || y < 5.1) ball([x,y,z], r, hc, tf, v); });
   }
 
+  if (hat === 'nenhum' && L.cabelo === 'afro') [[0,5.45,0,.55],[-.55,5.2,-.1,.45],[.55,5.2,-.1,.45],[0,5.15,-.55,.5],[-.3,5.45,.25,.38],[.3,5.45,.25,.38]].forEach(([x,y,z,r]) => ball([x,y,z], r, hc, tf, v));
+  if (['espetado','afro'].includes(L.cabelo)) ringFaces(cap, hc);
+  if (hat === 'nenhum' && L.cabelo === 'espetado') for (const [x,z] of [[-.35,.3],[0,.4],[.35,.3],[-.3,-.15],[.3,-.15],[0,0]]) solid(lathe([[.2,5.3],[.01,5.85]], 8), (p) => tf(add3(p,[x,0,z])), hc, v);
+
   /* óculos */
-  if (L.oculos !== 'nenhum') {
+  if (['coracao','estrela'].includes(L.oculos)) for (const d of [-1,1]) poly(lens(L.oculos, d*.25, 4.74, .23).map(([x,y]) => project(tf([x,y,R+.08]),v)), L.oculos === 'coracao' ? '#ff4f7bdd' : '#ffd23fdd', '#14141c', U*.035);
+  else if (L.oculos !== 'nenhum') {
     const frame = L.oculos === 'nerd' ? '#2a1a14' : L.oculos === 'redondo' ? '#c99a2e' : '#14141c';
     const gr = R + .07, g = (x,y) => front(x,y,gr);
     for (const d of [-1,1]) {
@@ -639,6 +654,9 @@ function r6Head(tf, v, sc, t, mouth) {
   }
   if (hat === 'cartola') { ringFaces([[1.0,5.08],[1.0,5.18]], c); ringFaces([[.6,5.18],[.64,6.15]], c); ringFaces([[.615,5.19],[.625,5.42]], '#f4c430', false); }
   if (hat === 'gorro') { ringFaces([[.72,4.99],[.72,5.2]], shade(c,.75), false); ringFaces([[.69,5.2],[.6,5.5],[.36,5.72],[.1,5.8]], c); ball([0,5.92,0], .2, '#f5f5f5', tf, v); }
+  if (hat === 'festa') { ringFaces([[.5,5.18],[.04,6.25]], c); ball([0,6.28,0], .14, '#ffffff', tf, v); }
+  if (hat === 'chef') { ringFaces([[.66,5.08],[.66,5.55]], '#f4f4f6'); ball([0,5.8,0], .62, '#ffffff', tf, v); }
+  if (hat === 'capacete') { ringFaces([[.82,4.98],[.8,5.25],[.62,5.52],[.3,5.66]], c); ringFaces([[.9,4.94],[.9,5.02]], shade(c,.7)); }
   if (hat === 'palha') { ringFaces([[1.25,5.06],[1.22,5.13]], '#e2b65c'); ringFaces([[.66,5.13],[.58,5.6],[.4,5.7]], '#ecc572'); ringFaces([[.668,5.14],[.645,5.3]], c, false); }
   if (hat === 'coroa') {
     ringFaces([[.58,5.2],[.66,5.5]], '#ffcb2e', false);
@@ -673,9 +691,9 @@ function char2d(sc, t, mouth, view, logo) {
   const L = state.look, st = state.style, stick = ['palito','lousa','neon'].includes(st);
   const U = view.U*1.05, P = pose2d(sc.pose, t), D = Math.PI/180;
   const chibi = st === 'chibi', animal = st === 'bicho', robot = st === 'robo';
-  const legLen = (chibi ? .72 : 1.05)*U, torsoH = (chibi ? 1.35 : 1.85)*U, torsoW = (chibi ? 1.55 : 1.7)*U*L.largura;
-  const armLen = (chibi ? .72 : .95)*U, headR = (chibi ? 1.45 : .98)*U*L.cabeca;
-  const ink = st === 'neon' ? '#3df5ff' : st === 'lousa' ? '#1d1d24' : '#231b2b';
+  const legLen = (chibi ? .72 : 1.05)*U*L.pernas, torsoH = (chibi ? 1.35 : 1.85)*U, torsoW = (chibi ? 1.55 : 1.7)*U*L.largura;
+  const armLen = (chibi ? .72 : .95)*U*L.bracos, headR = (chibi ? 1.45 : .98)*U*L.cabeca;
+  const ink = st === 'neon' ? '#3df5ff' : st === 'lousa' ? '#1d1d24' : L.tinta;
   const lw = stick ? U*.17 : U*.11*L.contorno;
   const chain = (ox, oy, a1, a2, len, side) => {
     const e = [ox + Math.sin(a1*D)*len*side, oy + Math.cos(a1*D)*len];
@@ -715,6 +733,7 @@ function char2d(sc, t, mouth, view, logo) {
     if (sleeve) line(sleeve, armW*1.08, L.camisa);
     dot(...p[2], armW*.62, robot ? '#c7cfe0' : L.pele); if (lw) { ctx.strokeStyle = ink; ctx.lineWidth = lw*.7; ctx.stroke(); }
   };
+  if (L.extra === 'capa') poly([at([-torsoW*.4,sy]), at([torsoW*.4,sy]), at([torsoW*.8+Math.sin(t*3)*U*.1,legLen*.6]), at([-torsoW*.8,legLen*.6])], L.corExtra, ink, lw);
   const back = sc.pose !== 'pensar';
   if (back) arms.forEach(drawArm);
 
@@ -738,6 +757,8 @@ function char2d(sc, t, mouth, view, logo) {
     rrect(x, y, torsoW, torsoH + U*.12, robot ? U*.18 : [torsoW*.38, torsoW*.38, U*.28, U*.28], null, ink, lw);
   }
 
+  if (L.extra === 'gravata') poly([at([-U*.1,-torsoH+U*.1]), at([U*.1,-torsoH+U*.1]), at([U*.18,-torsoH*.4]), at([0,-torsoH*.25]), at([-U*.18,-torsoH*.4])], L.corExtra, ink, lw*.5);
+  if (L.extra === 'cachecol') { rrect(cx-torsoW*.36, hipY-torsoH-U*.08, torsoW*.72, U*.34, U*.17, L.corExtra, ink, lw*.7); rrect(cx+U*.12, hipY-torsoH+U*.2, U*.28, U*.7, U*.1, L.corExtra, ink, lw*.7); }
   ctx.save();
   ctx.translate(cx, hipY - torsoH); ctx.rotate(P.head*D); ctx.translate(0, -headR*.82);
   head2d(headR, sc, t, mouth, { stick, animal, robot, ink, lw });
@@ -745,6 +766,13 @@ function char2d(sc, t, mouth, view, logo) {
   if (!back) arms.forEach(drawArm);
   ctx.shadowBlur = 0;
 }
+
+/* contorno das lentes divertidas; y para cima */
+const lens = (kind, x, y, r) => [...Array(20)].map((_,i) => {
+  const a = i/20*Math.PI*2;
+  if (kind === 'estrela') { const k = i%4 === 0 ? 1.15 : i%2 ? .75 : .55; return [x + Math.sin(a)*r*k, y + Math.cos(a)*r*k]; }
+  return [x + Math.sin(a)**3*r, y + (13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16*r];
+});
 
 /* cabeça 2D desenhada em volta de (0,0) */
 function head2d(r, sc, t, mouth, o) {
@@ -788,7 +816,7 @@ function head2d(r, sc, t, mouth, o) {
     if (blink || L.olhos === 'felizes' || (L.rosto === 'piscada' && d > 0)) stroke([[x-.13,y],[x,y-(L.olhos === 'felizes' ? .12 : 0)],[x+.13,y]]);
     else if (L.olhos === 'anime' && !robot) { blob(x,y,.18*wide,.25*wide,'#fff',0,lw*.5); blob(x,y+.02,.13*wide,.2*wide,'#3b4fd8',0,0); blob(x,y+.05,.08,.12,'#14141c',0,0); blob(x-.05,y-.08,.05,.06,'#fff',0,0); }
     else if (L.olhos === 'grandes' && !robot) { blob(x,y,.2*wide,.22*wide,'#fff',0,lw*.5); blob(x,y,.09,.1,eye,0,0); }
-    else oval(x*r, y*r, r*.09*wide, r*.14*wide, eye);
+    else oval(x*r, y*r, r*.09*wide*L.olhoTam, r*.14*wide*L.olhoTam, eye);
     const tilt = sc.pose === 'triste' ? -d*.08 : sc.pose === 'pensar' && d > 0 ? -.1 : 0;
     if (!robot) stroke([[x-.15,-.45+tilt],[x+.15,-.45-tilt]], .06);
   }
@@ -810,9 +838,13 @@ function head2d(r, sc, t, mouth, o) {
       if (L.cabelo === 'topete') shape([[-.55,-.9],[-.3,-1.35],[.2,-1.55],[.75,-1.3],[.5,-1.15],[.8,-.75],[.1,-.85]], hc);
       if (L.cabelo === 'moicano') shape([[-.25,-.95],[-.35,-1.5],[-.05,-1.25],[0,-1.75],[.2,-1.3],[.45,-1.55],[.32,-.92]], hc);
     }
+    if (['espetado','afro'].includes(L.cabelo)) dome();
+    if (hat === 'nenhum' && L.cabelo === 'espetado') shape([[-.9,-.55],[-1,-1.25],[-.55,-1.05],[-.4,-1.55],[0,-1.15],[.35,-1.6],[.55,-1.05],[1,-1.3],[.9,-.55],[0,-.9]], hc);
+    if (hat === 'nenhum' && L.cabelo === 'afro') for (let i = 0; i < 7; i++) { const a = Math.PI*(1 + i/6); blob(Math.cos(a)*.85, Math.sin(a)*.95, .48, .48, hc, 0, 0); }
     if (L.cabelo === 'cacheado') for (let i = 0; i < 9; i++) { const a = Math.PI*(1 + i/8); blob(Math.cos(a)*.93, Math.sin(a)*.93, .32, .32, hc); }
   }
-  if (L.oculos !== 'nenhum') {
+  if (['coracao','estrela'].includes(L.oculos)) for (const d of [-1,1]) shape(lens(L.oculos, d*.36, .1, .31).map(([x,y]) => [x,-y]), L.oculos === 'coracao' ? '#ff4f7bdd' : '#ffd23fdd', r*.05);
+  else if (L.oculos !== 'nenhum') {
     const frame = L.oculos === 'nerd' ? '#2a1a14' : L.oculos === 'redondo' ? '#c99a2e' : '#14141c';
     const w = r*(L.oculos === 'nerd' ? .11 : .065);
     for (const d of [-1,1]) {
@@ -826,6 +858,9 @@ function head2d(r, sc, t, mouth, o) {
   if (hat === 'bone') { ctx.beginPath(); ctx.arc(0,-r*.42,r*.94,Math.PI,0); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = lw || 1; ctx.stroke(); rrect(-r*.15,-r*.55,r*1.55,r*.24,r*.12,shade(c,.8),ink,lw); blob(0,-1.38,.1,.08,shade(c,.7)); }
   if (hat === 'cartola') { rrect(-r*.68,-r*2.02,r*1.36,r*1.3,r*.1,c,ink,lw); rect(-r*.68,-r*1.06,r*1.36,r*.22,'#f4c430'); rrect(-r*1.15,-r*.86,r*2.3,r*.22,r*.11,c,ink,lw); }
   if (hat === 'gorro') { ctx.beginPath(); ctx.arc(0,-r*.45,r*.98,Math.PI,0); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = lw || 1; ctx.stroke(); rrect(-r*1.03,-r*.66,r*2.06,r*.32,r*.14,shade(c,.75),ink,lw); blob(0,-1.52,.24,.24,'#f5f5f5'); }
+  if (hat === 'festa') { shape([[-.55,-.82],[0,-2.1],[.55,-.82]], c); blob(0,-2.12,.16,.16,'#fff'); }
+  if (hat === 'chef') { for (const [x,y] of [[-.45,-1.5],[.45,-1.5],[0,-1.7]]) blob(x,y,.45,.45,'#fff'); rrect(-r*.65,-r*1.4,r*1.3,r*.65,r*.1,'#f4f4f6',ink,lw); }
+  if (hat === 'capacete') { ctx.beginPath(); ctx.arc(0,-r*.3,r*1.12,Math.PI,0); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = lw || 1; ctx.stroke(); rrect(-r*1.22,-r*.42,r*2.44,r*.18,r*.09,shade(c,.75),ink,lw*.7); }
   if (hat === 'palha') { blob(0,-.66,1.55,.26,'#e2b65c'); shape([[-.72,-.72],[-.58,-1.38],[.58,-1.38],[.72,-.72]], '#ecc572'); rect(-r*.69,-r*.94,r*1.38,r*.18,c); }
   if (hat === 'coroa') { shape([[-.68,-.72],[-.82,-1.5],[-.38,-1.12],[0,-1.68],[.38,-1.12],[.82,-1.5],[.68,-.72]], '#ffcb2e'); [[-.82,-1.5],[0,-1.68],[.82,-1.5]].forEach(([x,y]) => blob(x,y,.1,.1,c)); }
   if (hat === 'fones') { ctx.beginPath(); ctx.arc(0,0,r*1.14,Math.PI,0); ctx.strokeStyle = '#22242f'; ctx.lineWidth = r*.16; ctx.stroke(); for (const d of [-1,1]) rrect(d*r*1.1 - r*.2, -r*.32, r*.4, r*.64, r*.16, c, ink, lw); }
@@ -835,7 +870,7 @@ function head2d(r, sc, t, mouth, o) {
  * ========================================================================== */
 const state = { mode:'ia', style:'r6', aspect:'9:16', res:720, speed:1.05, pitch:0, noise:.67, pause:250, bass:3, comp:45,
   music:'suspense', voice:BASE_VOICES[0].path, cap:'#ffffff', hl:'#ffd23f', wm:'@vidmaker', legenda:'sim',
-  bgSource:'desenho', iconSet:'fluent-emoji-flat', iconOn:'sim', pixabayKey:'', polliKey:'',
+  bgSource:'openverse', iconSet:'fluent-emoji-flat', iconOn:'sim', pixabayKey:'', polliKey:'',
   look:{ ...LOOK_DEFAULT }, activeProvider:'groq', apiKeys:{}, selectedModels:{} };
 let scenes = [], audio = null, sr = 22050, buffer = null, actx, source, startedAt = 0, offset = 0, playing = false, raf, recording = false, job = 0;
 const cv = $('#cv'), ctx = cv.getContext('2d');
@@ -1193,6 +1228,8 @@ const SWATCH = {
   calca:['#2b3348','#23408e','#111218','#6b4a2f','#4b5320','#a6adbb','#7a2638','#e8dcc0'],
   sapato:['#1b1d27','#f5f5f5','#d93a3a','#6b4a2f','#2f7de1','#f5c518'],
   corCabelo:['#4a2c1d','#111111','#a5622c','#f2c14e','#d94f30','#e9e9ee','#ff5fa8','#3f7cff'],
+  corExtra:['#e5484d','#20222b','#2f7de1','#22a565','#8e4ec6','#f5c518'],
+  tinta:['#231b2b','#ffffff','#5a2d0c','#1d3b8b','#8b1d4f'],
   corChapeu:['#e5484d','#20222b','#2f7de1','#22a565','#8e4ec6','#f5c518'],
 };
 /* [chave, rótulo, opções, quando mostrar] */
@@ -1209,13 +1246,19 @@ const FIELDS = [
     ['perna','Parte de baixo',{calca:'Calça',shorts:'Shorts'}], ['calca','Cor da calça'], ['sapato','Cor do sapato'],
   ]],
   ['Cabelo e acessórios', [
-    ['cabelo','Cabelo',{nenhum:'Careca',curto:'Curto',topete:'Topete',moicano:'Moicano',cacheado:'Cacheado',longo:'Longo',coque:'Coque',rabo:'Rabo de cavalo'}],
+    ['cabelo','Cabelo',{nenhum:'Careca',curto:'Curto',topete:'Topete',moicano:'Moicano',cacheado:'Cacheado',longo:'Longo',coque:'Coque',afro:'Afro',espetado:'Espetado',rabo:'Rabo de cavalo'}],
     ['corCabelo','Cor do cabelo'],
-    ['chapeu','Chapéu',{nenhum:'Sem chapéu',bone:'Boné',gorro:'Gorro',cartola:'Cartola',palha:'Palha',coroa:'Coroa',fones:'Fones'}],
+    ['chapeu','Chapéu',{nenhum:'Sem chapéu',bone:'Boné',gorro:'Gorro',cartola:'Cartola',palha:'Palha',coroa:'Coroa',festa:'Festa',chef:'Chef',capacete:'Capacete',fones:'Fones'}],
     ['corChapeu','Cor do chapéu'],
-    ['oculos','Óculos',{nenhum:'Sem óculos',redondo:'Redondo',quadrado:'Quadrado',nerd:'Nerd',escuro:'Escuro'}],
+    ['oculos','Óculos',{nenhum:'Sem óculos',redondo:'Redondo',quadrado:'Quadrado',nerd:'Nerd',escuro:'Escuro',coracao:'Coração',estrela:'Estrela'}],
+    ['extra','Extra',{nenhum:'Nenhum',capa:'Capa',cachecol:'Cachecol',gravata:'Gravata'}],
+    ['corExtra','Cor do extra'],
   ]],
   ['Forma', [
+    ['pernas','Comprimento das pernas',[.6,1.5,.05], () => state.style !== 'r6'],
+    ['bracos','Comprimento dos braços',[.7,1.4,.05], () => state.style !== 'r6'],
+    ['olhoTam','Tamanho dos olhos ovais',[.6,1.8,.1], () => state.style !== 'r6'],
+    ['tinta','Cor do contorno', null, () => !['r6','neon','lousa'].includes(state.style)],
     ['tamanho','Tamanho',[.7,1.2,.05]],
     ['giro','Girar o boneco',[-45,45,5], () => state.style === 'r6'],
     ['contorno','Contorno',[0,2,.25]],
@@ -1239,7 +1282,7 @@ const save = () => { try { const { style, aspect, res, voice, music, speed, pitc
 function buildLook() {
   const root = $('#look'); root.innerHTML = '';
   for (const [title, fields] of FIELDS) {
-    const card = document.createElement('section'); card.className = 'card'; card.innerHTML = `<h3>${title}</h3>`;
+    const card = document.createElement('section'); card.className = 'card'; card.innerHTML = `<h3>${icon({ Corpo:'user', Roupa:'shirt', 'Cabelo e acessórios':'glasses', Forma:'ruler' }[title])}${title}</h3>`;
     for (const [key, label, opt, when] of fields) {
       if (when && !when()) continue;
       const row = document.createElement('div'); row.className = 'field'; row.innerHTML = `<span>${label}</span>`;
