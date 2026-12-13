@@ -1,0 +1,79 @@
+:root{--bg:#0e0f18;--panel:#141624;--card:#1b1e30;--field:#232740;--line:#2f3452;--tx:#f4f5fc;--mut:#9ea3c2;--ac:#ffc53d;--ac2:#7c6cff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:15px/1.45 Manrope,system-ui,sans-serif;color-scheme:dark}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app{position:fixed;inset:0;display:grid;grid-template:"top" auto "stage" 44% "main" minmax(0,1fr) "nav" auto/minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+
+#top{grid-area:top;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+#top h1{font:800 20px "Baloo 2",system-ui;flex:1}
+.brand{width:28px;height:28px;color:var(--ac)}
+
+#stage{grid-area:stage;display:flex;flex-direction:column;min-height:0;padding:10px;gap:8px;background:radial-gradient(120% 90% at 50% 0,#23264a,var(--bg) 70%)}
+#screen{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+canvas{max-width:100%;max-height:100%;border-radius:18px;background:#000;box-shadow:0 14px 40px #0009,0 0 0 1px #ffffff1a;touch-action:none;cursor:grab}
+#player{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;width:100%;max-width:560px;margin:auto}
+#player input{flex:1;min-width:0}
+
+main{grid-area:main;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px 28px;background:var(--panel)}
+.tab{display:none;flex-direction:column;gap:12px;max-width:620px;margin:auto}.tab.on{display:flex}
+#look,#scenes{display:flex;flex-direction:column;gap:12px}
+
+button,input,select,textarea,.btn{font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 12px}
+textarea,select,input{font-size:16px;width:100%}textarea{resize:vertical}
+button,.btn{cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover:not(:disabled),.btn:hover{border-color:#565d8c}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button.icon{width:44px;flex:none;padding:0}
+button.ghost{background:none;border:0;padding:0 4px}
+input[type=range]{padding:0;background:none;border:0;accent-color:var(--ac)}
+input[type=color]{padding:4px;height:44px}
+
+label:not(.btn),.field{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:13px}label>*{color:var(--tx)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:14px}
+h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:800}
+
+.seg{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:14px}
+.seg button{flex:1;background:none;border:0;color:var(--mut)}.seg .on{background:var(--field);color:var(--ac)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:38px;padding:6px 13px;border-radius:99px;font-size:13px;color:var(--mut)}
+.chips .on{border-color:var(--ac);background:#ffc53d1f;color:var(--ac)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.swatches button{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:var(--c);border:2px solid #ffffff2e}
+.swatches button.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ac)}
+.swatches input{width:44px;min-height:34px;height:34px;padding:2px}
+
+.cta{background:linear-gradient(135deg,#ffd25e,#ffaa2b);border:0;color:#241700;font-weight:800}
+.cta.big{font:800 19px "Baloo 2",system-ui;min-height:54px;box-shadow:0 8px 24px #ffb23a40}
+
+#nav{grid-area:nav;display:flex;background:var(--panel);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+#nav button{flex:1;flex-direction:column;gap:2px;border:0;background:none;min-width:0;min-height:50px;padding:4px 0;color:var(--mut);font-size:11px}
+#nav .on{background:var(--field);color:var(--ac)}
+
+#status{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;background:#2b2a45;border:1px solid var(--ac2);border-radius:14px;padding:6px 6px 6px 12px;margin:0 auto 12px;max-width:620px;box-shadow:0 8px 20px #0007;font-size:13px}
+#status span{flex:1}#status button{width:34px;min-height:34px;background:none;border:0}
+.empty{color:var(--mut);font-size:13px}
+
+.scene{gap:10px}
+.scene header{display:flex;align-items:center;gap:6px}.scene header span{flex:1}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.row{display:flex;gap:6px}.row input{flex:1;min-width:0}
+.pick img{width:24px;height:24px}
+
+dialog{margin:auto;width:min(520px,calc(100vw - 24px));height:min(600px,calc(100dvh - 40px));border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--tx);padding:12px}
+dialog[open]{display:flex;flex-direction:column;gap:8px}
+dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
+#grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));grid-auto-rows:62px;gap:8px;align-content:start}
+#grid button{padding:8px}#grid img{width:100%;height:100%;object-fit:contain}
+
+/* teclado aberto: preview menor */
+@media(max-width:700px) and (max-height:620px) and (orientation:portrait){#app{grid-template-rows:auto 26% minmax(0,1fr) auto}}
+/* deitado, tablet e PC: trilho lateral, painel e palco */
+@media(orientation:landscape),(min-width:900px){
+ #app{grid-template:"top top top" auto "nav main stage" minmax(0,1fr)/76px minmax(300px,440px) minmax(0,1fr)}
+ #nav{flex-direction:column;justify-content:flex-start;gap:4px;border-top:0;border-right:1px solid var(--line);padding:8px 6px;overflow-y:auto}
+ #nav button{flex:none;min-height:58px}
+ main{border-right:1px solid var(--line)}
+}
+@media(max-height:480px){button,select,input,.btn{min-height:36px}#nav button{min-height:44px}#top{padding:4px 12px}#top button{min-height:32px}#app{grid-template-columns:64px minmax(240px,1fr) minmax(0,1fr)}}

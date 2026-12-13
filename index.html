@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0e0f18">
+<title>VidMaker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Manrope:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+ <symbol id="i-logo" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol>
+ <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+ <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+ <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16v5M16.500 18.500h5"/></symbol>
+ <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 12h18"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><rect x="8" y="2.500" width="8" height="7" rx="2"/><path d="M5 12h14v7M5 12v7M9 12v10h6V12M12 16v6"/></symbol>
+ <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+ <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></symbol>
+ <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></symbol>
+ <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+ <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h4"/></symbol>
+ <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></symbol>
+ <symbol id="i-sticker" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14c2 3 6 3 8 0M9 9h.01M15 9h.01"/></symbol>
+ <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></symbol>
+</svg>
+
+<div id="app">
+ <header id="top">
+  <svg class="i brand"><use href="#i-logo"/></svg><h1>VidMaker</h1>
+  <button id="export" class="cta" disabled><svg class="i"><use href="#i-download"/></svg>Baixar</button>
+ </header>
+
+ <section id="stage">
+  <div id="screen"><canvas id="cv" aria-label="Prévia do vídeo"></canvas></div>
+  <div id="player">
+   <button id="play" class="icon" disabled></button>
+   <input id="seek" type="range" min="0" max="1000" value="0" disabled aria-label="Linha do tempo">
+   <span id="time">0:00</span>
+  </div>
+ </section>
+
+ <main>
+  <div id="status" role="status" hidden><span></span><button id="close" class="icon" aria-label="Fechar aviso"><svg class="i"><use href="#i-x"/></svg></button></div>
+
+  <section class="tab on" id="t-criar">
+   <div class="seg" id="mode"><button data-v="ia">Pedir pra IA</button><button data-v="texto">Meu roteiro</button></div>
+   <textarea id="prompt" rows="4" placeholder="Ex: explique como funciona um buraco negro"></textarea>
+   <textarea id="script" rows="6" placeholder="Cole aqui a narração. Cada frase vira uma cena." hidden></textarea>
+   <div class="seg" id="aspect"><button data-v="9:16">Vertical 9:16</button><button data-v="16:9">Deitado 16:9</button></div>
+   <button id="make" class="cta big"><svg class="i"><use href="#i-spark"/></svg>Criar vídeo</button>
+  </section>
+
+  <section class="tab" id="t-cenas">
+   <p class="empty">Crie um vídeo para editar as cenas aqui.</p>
+   <div id="scenes"></div>
+   <button id="redo" class="cta big" hidden><svg class="i"><use href="#i-refresh"/></svg>Atualizar vídeo</button>
+  </section>
+
+  <section class="tab" id="t-boneco">
+   <section class="card"><h3>Modelo</h3><div class="chips" id="models"></div></section>
+   <section class="card"><h3>Visual pronto</h3><div class="chips" id="presets"></div></section>
+   <div id="look"></div>
+  </section>
+
+  <section class="tab" id="t-mundo">
+   <section class="card"><h3>Fundos</h3>
+    <label>De onde vêm<select id="bgSource">
+     <option value="desenho">Desenhados no app (funciona offline)</option>
+     <option value="openverse">Openverse: ilustrações livres, sem chave</option>
+     <option value="pixabay">Pixabay: ilustrações, chave grátis</option>
+     <option value="pollinations">Pollinations: criados por IA, chave pk_</option></select></label>
+    <label id="pixrow">Chave do Pixabay (pixabay.com/api/docs)<input type="password" id="pixabayKey" autocomplete="off"></label>
+    <label id="polrow">Chave publicável do Pollinations (enter.pollinations.ai)<input type="password" id="polliKey" autocomplete="off" placeholder="pk_..."></label>
+    <label id="credits" hidden>Créditos das imagens (cole na descrição do vídeo)<textarea rows="3" readonly></textarea></label>
+   </section>
+   <section class="card"><h3>Ícones (Iconify)</h3>
+    <label>Mostrar ícone nas cenas<select id="iconOn"><option value="sim">Sim</option><option value="nao">Não</option></select></label>
+    <label>Estilo do ícone<select id="iconSet"></select></label>
+   </section>
+   <section class="card"><h3>Legenda e marca</h3>
+    <label>Legenda<select id="legenda"><option value="sim">Ligada</option><option value="nao">Desligada</option></select></label>
+    <div class="two"><label>Cor da legenda<input type="color" id="cap"></label><label>Cor do destaque<input type="color" id="hl"></label></div>
+    <label>Marca d’água<input id="wm"></label>
+    <label>Qualidade<select id="res"><option value="720">720p (mais leve)</option><option value="1080">1080p</option></select></label>
+   </section>
+  </section>
+
+  <section class="tab" id="t-voz">
+   <section class="card"><h3>Narração e música</h3>
+    <label>Voz<select id="voice"></select></label>
+    <label>Velocidade<input type="range" id="speed" min="0.7" max="1.6" step="0.05"></label>
+    <label>Tom<input type="range" id="pitch" min="-6" max="6" step="1"></label>
+    <label>Música<select id="music"><option value="suspense">Suspense</option><option value="alegre">Alegre</option><option value="calma">Calma</option><option value="none">Sem música</option></select></label>
+    <p class="empty">Depois de mudar voz ou música, toque em Atualizar vídeo na aba Cenas.</p>
+   </section>
+  </section>
+
+  <section class="tab" id="t-api">
+   <section class="card"><h3>Inteligência artificial</h3>
+    <label>Provedor de IA<select id="prov"></select></label>
+    <label>Modelo<select id="model"></select></label>
+    <label>Chave de API<input type="password" id="key" autocomplete="off"></label>
+    <p id="hint" class="empty"></p>
+   </section>
+  </section>
+ </main>
+
+ <nav id="nav">
+  <button class="on" data-t="criar"><svg class="i"><use href="#i-spark"/></svg>Criar</button>
+  <button data-t="cenas"><svg class="i"><use href="#i-film"/></svg>Cenas</button>
+  <button data-t="boneco"><svg class="i"><use href="#i-user"/></svg>Boneco</button>
+  <button data-t="mundo"><svg class="i"><use href="#i-image"/></svg>Mundo</button>
+  <button data-t="voz"><svg class="i"><use href="#i-music"/></svg>Som</button>
+  <button data-t="api"><svg class="i"><use href="#i-key"/></svg>IA</button>
+ </nav>
+</div>
+
+<dialog id="picker">
+ <div class="row"><input id="q" placeholder="Buscar ícone em inglês: rocket, cat..." aria-label="Buscar ícone"><button id="qgo" class="icon" aria-label="Buscar"><svg class="i"><use href="#i-search"/></svg></button><button id="qclose" class="icon" aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>
+ <p id="gridmsg" class="empty"></p>
+ <div id="grid"></div>
+ <button id="noicon">Sem ícone nesta cena</button>
+</dialog>
+<script src="script.js"></script>
+</body>
+</html>
