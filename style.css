@@ -88,3 +88,4 @@ h3 .i{color:var(--ac)}
 .chips button:active,.cta:active:not(:disabled){transform:translateY(2px);box-shadow:none}
 .cta{box-shadow:0 4px 0 #b87400}.cta.big{box-shadow:0 6px 0 #b87400}
 #nav button{border-radius:14px}
+video{width:100%;max-height:320px;border-radius:12px;background:#000}a.btn{text-decoration:none}

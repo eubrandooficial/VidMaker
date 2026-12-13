@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0e0f18">
 <title>VidMaker</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Manrope:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Manrope:wght@400;600;800&family=Anton&family=Bangers&family=Pacifico&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -71,6 +71,8 @@
   </section>
 
   <section class="tab" id="t-mundo">
+   <section class="card"><h3>Meu fundo (vale para todas as cenas)</h3><label>Enviar imagem<input type="file" id="bgFile" accept="image/*"></label><label>Ou colar o link<input type="url" id="bgUrl" placeholder="https://..."></label><button type="button" id="bgClear">Remover meu fundo</button></section>
+   <section class="card"><h3>Balão e legenda animada</h3><label>Balão de pensamento<select id="balao"><option value="sim">Ligado</option><option value="nao">Desligado</option></select></label><label>Fonte da legenda<select id="capFont"><option value="Baloo 2">Baloo 2</option><option value="Manrope">Manrope</option><option value="Anton">Anton</option><option value="Bangers">Bangers</option><option value="Pacifico">Pacifico</option><option value="Press Start 2P">Press Start 2P</option></select></label><label>Animação da legenda<select id="capAnim"><option value="karaoke">Destaque</option><option value="pop">Pop</option><option value="pular">Pular</option><option value="caixa">Caixa</option><option value="digitar">Palavra por palavra</option><option value="tremer">Tremer</option></select></label></section>
    <section class="card"><h3>Fundos</h3>
     <label>De onde vêm<select id="bgSource">
      <option value="desenho">Desenhados no app (funciona offline)</option>
@@ -103,6 +105,8 @@
    </section>
   </section>
 
+  <section class="tab" id="t-galeria"><div id="gallery" style="display:grid;gap:12px"></div></section>
+
   <section class="tab" id="t-api">
    <section class="card"><h3>Inteligência artificial</h3>
     <label>Provedor de IA<select id="prov"></select></label>
@@ -119,6 +123,7 @@
   <button data-t="boneco"><svg class="i"><use href="#i-user"/></svg>Boneco</button>
   <button data-t="mundo"><svg class="i"><use href="#i-image"/></svg>Mundo</button>
   <button data-t="voz"><svg class="i"><use href="#i-music"/></svg>Som</button>
+  <button data-t="galeria"><svg class="i"><use href="#i-play"/></svg>Galeria</button>
   <button data-t="api"><svg class="i"><use href="#i-key"/></svg>IA</button>
  </nav>
 </div>

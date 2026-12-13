@@ -401,8 +401,8 @@ async function callAiChat(prompt, systemInstruction) {
  * MOTOR DE ANIMAÇÃO: tudo é desenhado no canvas, então vai junto no download
  * ========================================================================== */
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
-const POSES = ['explicar','apontar','pensar','surpreso','comemorar','andar','acenar','dancar','sentar','triste'];
-const BGS = ['sala','cidade','espaco','natureza','laboratorio','oceano','praia','neve','deserto','escola','palco','quarto'];
+const POSES = ['explicar','apontar','pensar','surpreso','comemorar','andar','acenar','dancar','sentar','triste','apresentar','contar','concordar','duvida'];
+const BGS = ['sala','cidade','espaco','natureza','laboratorio','oceano','praia','neve','deserto','escola','palco','quarto','aurora','pordosol','doce','bolinhas','raios','matrix','estudio','noite'];
 const LOOK_DEFAULT = { modelo:'r6', pele:'#ffcc99', camisa:'#2f7de1', detalhe:'#ffffff', calca:'#2b3348', sapato:'#1b1d27',
   roupa:'lisa', perna:'calca', cabelo:'topete', corCabelo:'#4a2c1d', chapeu:'nenhum', corChapeu:'#e5484d',
   oculos:'nenhum', rosto:'sorriso', olhos:'normal', bicho:'gato', cabeca:1, largura:1, contorno:1, tamanho:1, giro:0, sombra:'sim', extra:'nenhum', corExtra:'#e5484d', pernas:1, bracos:1, olhoTam:1, tinta:'#231b2b' };
@@ -495,6 +495,15 @@ function r6Pose(pose, t) {
   if (pose === 'dancar') { const w = Math.sin(t*5); P.ar = [20, 90+w*60]; P.al = [20, 90-w*60]; P.lr = [0, Math.max(0,w)*20]; P.ll = [0, Math.max(0,-w)*20]; P.turn = w*18; P.head = [0,0,w*10]; }
   if (pose === 'sentar') { P.lr = [90,4]; P.ll = [90,4]; P.ar = [36+s*8, 8]; P.al = [30, 8]; }
   if (pose === 'triste') { P.ar = [-4,1]; P.al = [-4,1]; P.head = [22,0,4]; P.lean = 5; }
+  if (pose === 'comemorar') { P.ar = [165+s*10, -8]; P.al = [165-s*10, -8]; }
+  if (pose === 'acenar') P.ar = [165, -16-Math.sin(t*9)*16];
+  if (pose === 'dancar') { const w = Math.sin(t*5); P.ar = [90+w*75, 0]; P.al = [90-w*75, 0]; }
+  if (pose === 'apresentar') { P.ar = [30, 65+s*12]; P.al = [8, 4]; P.turn = -10; }
+  if (pose === 'contar') { P.ar = [85+(Math.floor(t*2)%3)*14, 6]; P.al = [50, 4]; }
+  if (pose === 'concordar') { P.head = [8+Math.sin(t*7)*12, 0, 0]; P.ar = [25, 12]; }
+  if (pose === 'duvida') { P.ar = [35, 40+s*6]; P.al = [35, 40+s*6]; P.head = [0, 0, 12]; }
+  for (const k of ['ar','al']) P[k][1] = P[k][0] > 90 ? Math.min(0, P[k][1]) : Math.max(0, Math.min(90, P[k][1]));
+  for (const k of ['lr','ll']) P[k][1] = Math.max(0, P[k][1]);
   for (const k of ['ar','al','lr','ll','head']) P[k] = P[k].map((a) => a*D);
   P.turn *= D; P.lean *= D;
   return P;
@@ -504,7 +513,12 @@ function r6(sc, t, mouth, view, logo) {
   const L = state.look, P = r6Pose(sc.pose, t);
   const yaw = L.giro*Math.PI/180 + Math.sin(t*.6)*.16 + P.turn;
   const root = (p) => rY(add3(rX(sub3(p,[0,2,0]), P.lean), [0,2,0]), yaw);
-  const joint = (pivot, rx, rz, side) => (p) => add3(rZ(rX(sub3(p,pivot), -rx), rz*side), pivot);
+  /* frente/trás gira no pivô; abertura do braço gira no topo do ombro; perna sentada dobra na borda da frente */
+  const joint = (pivot, rx, rz, side) => (p) => {
+    const a = pivot[1] > 3 ? pivot : [0, 2, rx > 1 ? .5 : 0], b = pivot[1] > 3 ? [pivot[0], 4, 0] : pivot;
+    const q = add3(rX(sub3(p,a), -rx), a);
+    return add3(rZ(sub3(q,b), rz*side), b);
+  };
   const limb = (j) => (p) => root(j(p));
   const arms = [['ar',1],['al',-1]].map(([k,side]) => ({ side, j: joint([side,3.5,0], P[k][0], P[k][1], side) }));
   const legs = [['lr',1],['ll',-1]].map(([k,side]) => ({ side, j: joint([0,2,0], P[k][0], P[k][1], side) }));
@@ -594,7 +608,7 @@ function r6Head(tf, v, sc, t, mouth) {
     else if (L.olhos === 'anime') { disc(ex,ey,.11*wide,.15*wide,'#fff'); disc(ex,ey-.01,.08*wide,.12*wide,'#3b4fd8'); disc(ex,ey-.02,.045,.07,ink); disc(ex-.03,ey+.05,.03,.035,'#fff'); }
     else if (L.olhos === 'grandes') { disc(ex,ey,.12*wide,.13*wide,'#fff'); disc(ex,ey,.06,.07,ink); }
     else disc(ex,ey,.065*wide,.11*wide,ink);
-    const tilt = sc.pose === 'triste' ? -d*.05 : sc.pose === 'pensar' && d > 0 ? .07 : 0;
+    const tilt = L.rosto === 'bravo' ? d*.08 : sc.pose === 'triste' ? -d*.05 : sc.pose === 'pensar' && d > 0 ? .07 : 0;
     feature([[ex-.11,4.95+tilt*d*-d],[ex+.11,4.95-tilt*d*-d]], .045, shade(hc,.6));
   }
   if (mouth > .08) { disc(0,4.4,.14,.04+mouth*.13,'#5c1a26'); if (mouth > .35) disc(0,4.36-mouth*.05,.09,.04,'#e8637a'); }
@@ -604,6 +618,8 @@ function r6Head(tf, v, sc, t, mouth) {
   else if (L.rosto === 'dentes') { poly([[-.22,4.48],[.22,4.48],[.14,4.34],[0,4.3],[-.14,4.34]].map(([x,y]) => front(x,y)), '#fff', ink, U*.045); }
   else feature([[-.22,4.48],[-.12,4.4],[0,4.37],[.12,4.4],[.22,4.48]], .055);
   if (L.rosto === 'corado') { disc(-.4,4.52,.1,.055,'#ff6f8c88'); disc(.4,4.52,.1,.055,'#ff6f8c88'); }
+
+  faceFx(t, (x,y) => front(x*.66, 4.674 - y*.66, R+.03), U*.66);
 
   /* cabelo */
   const cap = [[.7,4.98],[.7,5.16],[.56,5.33],[.3,5.4]];
@@ -684,6 +700,10 @@ function pose2d(pose, t) {
   if (pose === 'dancar') { const w = Math.sin(t*5); P.ar = [95+w*55, 30]; P.al = [95-w*55, 30]; P.lr = [8+Math.max(0,w)*18, 0]; P.ll = [8+Math.max(0,-w)*18, 0]; P.head = w*9; }
   if (pose === 'sentar') { P.lr = [78,-76]; P.ll = [78,-76]; P.ar = [28,40]; P.al = [28,40]; }
   if (pose === 'triste') { P.ar = [6,0]; P.al = [6,0]; P.head = 12; }
+  if (pose === 'apresentar') { P.ar = [75+s*10, 15]; }
+  if (pose === 'contar') { P.ar = [60, 80+(Math.floor(t*2)%3)*22]; }
+  if (pose === 'concordar') { P.head = Math.sin(t*7)*8; P.ar = [35, 60]; }
+  if (pose === 'duvida') { P.ar = [55, 65+s*8]; P.al = [55, 65+s*8]; P.head = 10; }
   return P;
 }
 
@@ -774,6 +794,15 @@ const lens = (kind, x, y, r) => [...Array(20)].map((_,i) => {
   return [x + Math.sin(a)**3*r, y + (13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16*r];
 });
 
+function faceFx(t, at, k) {
+  const e = state.look.rosto, pl = (pts,c) => poly(pts.map(([x,y]) => at(x,y)), c);
+  for (const d of [-1,1]) {
+    if (e === 'apaixonado' || e === 'uau') pl(lens(e === 'uau' ? 'estrela' : 'coracao', d*.35, .1, .22).map(([x,y]) => [x,-y]), e === 'uau' ? '#ffd23f' : '#ff3b6b');
+    if (e === 'chorando') { const y = .08 + (t*.8 % .4); pl([[d*.4,y],[d*.46,y+.14],[d*.4,y+.2],[d*.34,y+.14]], '#4fc3ff'); }
+  }
+  if (e === 'lingua') pl([[-.1,.46],[.1,.46],[.08,.62],[0,.67],[-.08,.62]], '#ff6f8c');
+  if (e === 'sonolento') { const y = -.7 - (t*.4 % .3); line([[.55,y],[.8,y],[.55,y+.22],[.8,y+.22]].map(([x,a]) => at(x,a)), k*.05, '#4fc3ff'); }
+}
 /* cabeça 2D desenhada em volta de (0,0) */
 function head2d(r, sc, t, mouth, o) {
   const L = state.look, { stick, animal, robot, ink, lw } = o;
@@ -817,7 +846,7 @@ function head2d(r, sc, t, mouth, o) {
     else if (L.olhos === 'anime' && !robot) { blob(x,y,.18*wide,.25*wide,'#fff',0,lw*.5); blob(x,y+.02,.13*wide,.2*wide,'#3b4fd8',0,0); blob(x,y+.05,.08,.12,'#14141c',0,0); blob(x-.05,y-.08,.05,.06,'#fff',0,0); }
     else if (L.olhos === 'grandes' && !robot) { blob(x,y,.2*wide,.22*wide,'#fff',0,lw*.5); blob(x,y,.09,.1,eye,0,0); }
     else oval(x*r, y*r, r*.09*wide*L.olhoTam, r*.14*wide*L.olhoTam, eye);
-    const tilt = sc.pose === 'triste' ? -d*.08 : sc.pose === 'pensar' && d > 0 ? -.1 : 0;
+    const tilt = L.rosto === 'bravo' ? d*.14 : sc.pose === 'triste' ? -d*.08 : sc.pose === 'pensar' && d > 0 ? -.1 : 0;
     if (!robot) stroke([[x-.15,-.45+tilt],[x+.15,-.45-tilt]], .06);
   }
   if (animal) { blob(0,.2,.11,.08,'#3a2430',0,0); stroke([[0,.26],[0,.34]], .04); if (L.bicho === 'gato') for (const d of [-1,1]) { stroke([[d*.5,.25],[d*1.15,.16]], .025); stroke([[d*.5,.38],[d*1.15,.44]], .025); } }
@@ -829,6 +858,8 @@ function head2d(r, sc, t, mouth, o) {
   else if (L.rosto === 'dentes' && !robot) shape([[-.28,my-.08],[.28,my-.08],[.17,my+.12],[0,my+.16],[-.17,my+.12]], '#fff', Math.max(2,r*.05));
   else stroke([[-.26,my-.04],[-.13,my+.07],[0,my+.1],[.13,my+.07],[.26,my-.04]]);
   if (L.rosto === 'corado' && !robot) { oval(-r*.6,r*.24,r*.16,r*.1,'#ff6f8c88'); oval(r*.6,r*.24,r*.16,r*.1,'#ff6f8c88'); }
+
+  faceFx(t, (x,y) => [x*r,y*r], r);
 
   /* cabelo da frente */
   if (hairOk) {
@@ -1002,6 +1033,21 @@ async function refreshMedia() {
  * ========================================================================== */
 function background(kind, t, W, H) {
   const floor = H*.74, u = Math.min(W,H), st = state.style, OL = '#00000030';
+  const G = { aurora:['#06122e','#1fa58a'], pordosol:['#5b2a86','#ff9a4d'], doce:['#ffc2e2','#bfe6ff'], bolinhas:['#ffd23f','#ffb020'], raios:['#e5484d','#8e1f4f'], matrix:['#000000','#032b12'], estudio:['#4a5280','#161a33'], noite:['#070a1f','#2a2f6b'] }[kind];
+  if (G && st !== 'lousa') {
+    const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,G[0]); g.addColorStop(1,G[1]); rect(0,0,W,H,g);
+    for (let i = 0; i < 40; i++) {
+      const x = (i*.618%1)*W, y = (i*.377%1)*floor;
+      if (kind === 'noite') dot(x,y,u*.004*(1+Math.sin(t*3+i)),'#fff');
+      if (kind === 'bolinhas') dot(x,y,u*.025,'#ffffff66');
+      if (kind === 'matrix') rect(x, (y+t*u*.3)%H, u*.008, u*.07, '#2dff7a88');
+      if (kind === 'doce' && i < 10) dot(x,y,u*.06,['#fff','#ff8fc7','#9be7c4'][i%3]);
+      if (kind === 'raios' && i < 14) { const a = i/14*6.283+t*.15, R = W+H; poly([[W/2,H*.5],[W/2+Math.cos(a)*R,H*.5+Math.sin(a)*R],[W/2+Math.cos(a+.2)*R,H*.5+Math.sin(a+.2)*R]], '#ffffff18'); }
+      if (kind === 'aurora' && i < 5) oval(W*i/4, H*.25+Math.sin(t+i)*u*.06, u*.3, u*.05, '#6dffc833', -.3);
+    }
+    if (kind === 'pordosol') dot(W*.5,floor,u*.25,'#ffe08a');
+    rect(0,floor,W,H-floor,'#00000045'); return;
+  }
   if (st === 'lousa') {
     rect(0,0,W,H,'#f7f5ee');
     for (let y = u*.08; y < H; y += u*.08) line([[0,y],[W,y]], 1, '#3b6fd41c');
@@ -1080,11 +1126,23 @@ function captions(sc, t, W, H) {
   const words = sc.texto.split(/\s+/), dur = sc.end - sc.start;
   const i = Math.max(0, Math.min(words.length-1, Math.floor((t - sc.start) / dur * words.length)));
   const from = i - i % 3, group = words.slice(from, from+3);
-  let size = Math.min(W,H)*.075; const font = () => ctx.font = `800 ${size}px "Baloo 2",sans-serif`; font();
+  let size = Math.min(W,H)*.075; const font = () => ctx.font = `800 ${size}px "${state.capFont || 'Baloo 2'}",sans-serif`; font();
   while (ctx.measureText(group.join(' ')).width > W*.9 && size > 12) { size *= .92; font(); }
   let x = (W - ctx.measureText(group.join(' ')).width) / 2;
+  const anim = state.capAnim || 'karaoke', p = (t - sc.start) / dur * words.length % 1;
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = size*.22; ctx.strokeStyle = '#000';
-  group.forEach((w,k) => { ctx.strokeText(w, x, H*.88); ctx.fillStyle = from+k === i ? state.hl : state.cap; ctx.fillText(w, x, H*.88); x += ctx.measureText(w+' ').width; });
+  group.forEach((w,k) => {
+    const on = from+k === i, wd = ctx.measureText(w).width, step = ctx.measureText(w+' ').width;
+    if (anim !== 'digitar' || from+k <= i) {
+      ctx.save(); ctx.translate(x+wd/2, H*.88);
+      if (on && anim === 'pop') { const z = 1 + .28*Math.sin(Math.min(1,p*2)*Math.PI); ctx.scale(z,z); }
+      if (on && anim === 'pular') ctx.translate(0, -Math.sin(p*Math.PI)*size*.45);
+      if (on && anim === 'tremer') ctx.rotate(Math.sin(t*40)*.07);
+      if (on && anim === 'caixa') rrect(-wd/2-size*.15, -size*.62, wd+size*.3, size*1.24, size*.25, '#7c3aed');
+      ctx.strokeText(w, -wd/2, 0); ctx.fillStyle = on ? state.hl : state.cap; ctx.fillText(w, -wd/2, 0); ctx.restore();
+    }
+    x += step;
+  });
 }
 
 function draw(t) {
@@ -1093,8 +1151,9 @@ function draw(t) {
   let mouth = 0;
   if (audio && playing) { let sum = 0; const i = Math.floor(t*sr); for (let k = i; k < i+400; k++) sum += (audio.voice[k] || 0)**2; mouth = Math.min(1, Math.sqrt(sum/400)*6); }
   const local = sc ? t - sc.start : t;
-  if (view.bgImg && state.style !== 'lousa') {
-    cover(view.bgImg, W, H, 1.02 + Math.min(.08, local*.012));
+  const bg = state.meuFundo || view.bgImg;
+  if (bg && state.style !== 'lousa') {
+    cover(bg, W, H, 1.02 + Math.min(.08, local*.012));
     const g = ctx.createLinearGradient(0,H*.6,0,H); g.addColorStop(0,'#0000'); g.addColorStop(1,'#0007'); rect(0,H*.6,W,H*.4,g);
   } else background(view.cenario, t, W, H);
 
@@ -1103,7 +1162,12 @@ function draw(t) {
   const v = { cx: W*(view.iconImg && !tall ? .46 : .5), base: H*(tall ? .78 : .815), U, lift:0 };
   if (view.pose === 'andar' && sc) v.cx += W*.16*(Math.min(1, local/(sc.end - sc.start)) - .5);
   const logo = view.iconImg || null;
-  if (state.style === 'r6') r6(view, t, mouth, v, logo); else char2d(view, t, mouth, v, logo);
+  const poses = ['explicar','apresentar','contar','concordar','duvida'];
+  const act = view.pose === 'explicar' ? { ...view, pose: poses[Math.floor(local/2.5) % poses.length] } : view;
+  ctx.save(); ctx.filter = { pb:'grayscale(1)', sepia:'sepia(.9)', vivo:'saturate(1.8)', holograma:'hue-rotate(160deg) opacity(.75)' }[L.efeito] || 'none';
+  if (state.style === 'r6') r6(act, t, mouth, v, logo); else char2d(act, t, mouth, v, logo);
+  ctx.restore();
+  if (sc && state.balao !== 'nao') thought(sc, W, H);
 
   if (sc) prop(view, t, W, H, playing ? Math.min(1, local*3) : 1);
   if (sc && state.legenda === 'sim') captions(sc, t, W, H);
@@ -1204,13 +1268,14 @@ async function play(extra, done) {
 }
 
 async function exportVideo() {
+  if (state.balao !== 'nao') await Promise.all(scenes.map(loadThought));
   if (!window.MediaRecorder || !cv.captureStream) return status('Este navegador ou emulador não grava vídeo. Abra no Chrome atualizado.');
   const type = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find((m) => MediaRecorder.isTypeSupported(m));
   stop(); offset = 0; actx = actx || new AudioContext();
   const dest = actx.createMediaStreamDestination(), parts = [];
   const rec = new MediaRecorder(new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]), { mimeType:type, videoBitsPerSecond:8e6 });
   rec.ondataavailable = (e) => parts.push(e.data);
-  rec.onstop = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts,{type})); a.download = `vidmaker-${Date.now()}.${type.includes('mp4') ? 'mp4' : 'webm'}`; a.click(); recording = false; $('#app').inert = false; status('Vídeo baixado.'); };
+  rec.onstop = () => { db('videos', 'add', { blob: new Blob(parts,{type}), nome: (scenes[0]?.texto || 'Vídeo').slice(0,40), data: Date.now() }).then(gallery).catch(() => status('Vídeo baixado, mas não coube na galeria.')); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts,{type})); a.download = `vidmaker-${Date.now()}.${type.includes('mp4') ? 'mp4' : 'webm'}`; a.click(); recording = false; $('#app').inert = false; status('Vídeo baixado.'); };
   recording = true; status('Gravando. Deixe esta tela aberta até terminar.'); $('#app').inert = true;
   rec.start(); await play(dest, () => rec.stop());
 }
@@ -1218,8 +1283,8 @@ async function exportVideo() {
 /* ============================================================================
  * INTERFACE
  * ========================================================================== */
-const NAMES = { explicar:'Explicar', apontar:'Apontar', pensar:'Pensar', surpreso:'Surpreso', comemorar:'Comemorar', andar:'Andar', acenar:'Acenar', dancar:'Dançar', sentar:'Sentar', triste:'Triste',
-  sala:'Sala', cidade:'Cidade', espaco:'Espaço', natureza:'Natureza', laboratorio:'Laboratório', oceano:'Oceano', praia:'Praia', neve:'Neve', deserto:'Deserto', escola:'Escola', palco:'Palco', quarto:'Quarto' };
+const NAMES = { explicar:'Explicar', apontar:'Apontar', pensar:'Pensar', surpreso:'Surpreso', comemorar:'Comemorar', andar:'Andar', acenar:'Acenar', dancar:'Dançar', sentar:'Sentar', triste:'Triste', apresentar:'Apresentar', contar:'Contar', concordar:'Concordar', duvida:'Dúvida',
+  sala:'Sala', cidade:'Cidade', espaco:'Espaço', natureza:'Natureza', laboratorio:'Laboratório', oceano:'Oceano', praia:'Praia', neve:'Neve', deserto:'Deserto', escola:'Escola', palco:'Palco', quarto:'Quarto', aurora:'Aurora', pordosol:'Pôr do sol', doce:'Mundo doce', bolinhas:'Bolinhas', raios:'Raios', matrix:'Códigos', estudio:'Estúdio', noite:'Noite estrelada' };
 const MODELS = [['r6','Bloco R6 3D'],['cartoon','Cartoon 2D'],['chibi','Chibi 2D'],['bicho','Bichinho'],['robo','Robô'],['palito','Palito'],['lousa','Lousa'],['neon','Neon']];
 const SWATCH = {
   pele:['#ffcc99','#f5cd30','#e8a87c','#b97a56','#8d5524','#5a3825','#9fd8ff','#a8e6a1'],
@@ -1236,7 +1301,7 @@ const SWATCH = {
 const FIELDS = [
   ['Corpo', [
     ['pele','Pele / corpo'],
-    ['rosto','Expressão',{sorriso:'Sorriso',dentes:'Sorrisão',serio:'Sério',piscada:'Piscadinha',corado:'Corado'}],
+    ['rosto','Expressão',{sorriso:'Sorriso',dentes:'Sorrisão',serio:'Sério',piscada:'Piscadinha',corado:'Corado',bravo:'Bravo',chorando:'Chorando',apaixonado:'Apaixonado',sonolento:'Com sono',lingua:'Língua',uau:'Uau'}],
     ['olhos','Olhos',{normal:'Ovais',grandes:'Grandes',anime:'Anime',felizes:'Felizes'}],
     ['bicho','Animal',{gato:'Gato',cachorro:'Cachorro',urso:'Urso',panda:'Panda',coelho:'Coelho'}, () => state.style === 'bicho'],
   ]],
@@ -1255,6 +1320,7 @@ const FIELDS = [
     ['corExtra','Cor do extra'],
   ]],
   ['Forma', [
+    ['efeito','Estilo do boneco',{nenhum:'Normal',pb:'Preto e branco',sepia:'Antigo',vivo:'Vibrante',holograma:'Holograma'}],
     ['pernas','Comprimento das pernas',[.6,1.5,.05], () => state.style !== 'r6'],
     ['bracos','Comprimento dos braços',[.7,1.4,.05], () => state.style !== 'r6'],
     ['olhoTam','Tamanho dos olhos ovais',[.6,1.8,.1], () => state.style !== 'r6'],
@@ -1268,6 +1334,9 @@ const FIELDS = [
   ]],
 ];
 const PRESETS = {
+  Ninja:{ pele:'#e8a87c', camisa:'#111218', calca:'#111218', sapato:'#111218', roupa:'lisa', cabelo:'nenhum', chapeu:'gorro', corChapeu:'#20222b', extra:'cachecol', corExtra:'#e5484d', oculos:'nenhum' },
+  Alien:{ pele:'#a8e6a1', camisa:'#8e4ec6', calca:'#20222b', cabelo:'nenhum', chapeu:'nenhum', olhos:'anime', extra:'capa', corExtra:'#22a565' },
+  Herói:{ pele:'#ffcc99', camisa:'#2f7de1', calca:'#23408e', sapato:'#d93a3a', cabelo:'topete', corCabelo:'#111111', chapeu:'nenhum', extra:'capa', corExtra:'#e5484d' },
   Noob:{ pele:'#f5cd30', camisa:'#0d69ac', calca:'#4b974b', sapato:'#4b974b', roupa:'lisa', cabelo:'nenhum', chapeu:'nenhum', oculos:'nenhum', perna:'calca' },
   Chefe:{ pele:'#e8a87c', camisa:'#20222b', detalhe:'#e5484d', calca:'#111218', sapato:'#111218', roupa:'terno', cabelo:'curto', corCabelo:'#111111', chapeu:'nenhum', oculos:'quadrado', perna:'calca' },
   Gamer:{ pele:'#ffcc99', camisa:'#8e4ec6', detalhe:'#4fd1ff', calca:'#20222b', sapato:'#f5f5f5', roupa:'moletom', cabelo:'topete', corCabelo:'#3f7cff', chapeu:'fones', corChapeu:'#22a565', oculos:'nenhum', perna:'calca' },
@@ -1275,8 +1344,8 @@ const PRESETS = {
   Rainha:{ pele:'#8d5524', camisa:'#7a2638', detalhe:'#ffd23f', calca:'#8e4ec6', sapato:'#f5c518', roupa:'jaqueta', cabelo:'longo', corCabelo:'#111111', chapeu:'coroa', corChapeu:'#e5484d', oculos:'nenhum', perna:'calca' },
 };
 
-const save = () => { try { const { style, aspect, res, voice, music, speed, pitch, cap, hl, wm, legenda, bgSource, iconSet, iconOn, pixabayKey, polliKey, look, apiKeys, selectedModels } = state;
-  localStorage.setItem('vidmaker.v2', JSON.stringify({ style, aspect, res, voice, music, speed, pitch, cap, hl, wm, legenda, bgSource, iconSet, iconOn, pixabayKey, polliKey, look, selectedModels }));
+const save = () => { try { const { style, aspect, res, voice, music, speed, pitch, cap, hl, wm, legenda, bgSource, iconSet, iconOn, balao, capFont, capAnim, bgUrl, pixabayKey, polliKey, look, apiKeys, selectedModels } = state;
+  localStorage.setItem('vidmaker.v2', JSON.stringify({ style, aspect, res, voice, music, speed, pitch, cap, hl, wm, legenda, bgSource, iconSet, iconOn, balao, capFont, capAnim, bgUrl, pixabayKey, polliKey, look, selectedModels }));
   localStorage.setItem('vidmaker.apiKeys', JSON.stringify(apiKeys)); localStorage.setItem('vidmaker.provider', state.activeProvider); } catch (e) {} };
 
 function buildLook() {
@@ -1434,4 +1503,63 @@ function init() {
   document.fonts?.ready.then(() => draw(offset));
   (function idle() { if (!scenes.length) draw(performance.now()/1000 % 1000); requestAnimationFrame(idle); })();
 }
+/* ---------- balão de pensamento (Wikipédia: grátis, sem chave) ---------- */
+const STOP = new Set('a o as os um uma de do da dos das em no na nos nas por para pra com sem que quem como quando onde porque mais muito muita muitos pouco já não sim se ele ela eles elas você vocês eu nós isso isto esse essa este esta aquele ser são está estão estava foi era tem têm ter pode podem vai vão fazer faz sobre entre até também só mas ou e é ao aos seu sua seus suas cada todo toda todos todas hoje agora então aqui ali vamos veja olha sabia imagine existe funciona'.split(' '));
+function loadThought(sc) {
+  const word = sc.pensa || (sc.texto.toLowerCase().match(/\p{L}+/gu) || []).find((w) => w.length > 2 && !STOP.has(w));
+  if (sc.thoughtKey === word) return sc.thoughtJob;
+  sc.thoughtKey = word; sc.thought = null;
+  return sc.thoughtJob = !word ? null : (async () => {
+    const r = await fetchTimeout('https://pt.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=400&gsrsearch=' + encodeURIComponent(word));
+    const hit = Object.values((await r.json()).query?.pages || {}).sort((a,b) => a.index - b.index).find((p) => p.thumbnail);
+    if (hit) { sc.thought = await toBitmap(hit.thumbnail.source); if (!playing) draw(offset); }
+  })().catch(() => {});
+}
+function thought(sc, W, H) {
+  loadThought(sc);
+  const img = sc.thought; if (!img) return;
+  const r = Math.min(W,H)*.16, x = W*.23, y = H*(state.aspect === '9:16' ? .2 : .27);
+  [[1.05,1.15,.14],[1.3,1.5,.09]].forEach(([a,b,c]) => dot(x+r*a, y+r*b, r*c, '#fff'));
+  for (let i = 0; i < 10; i++) { const a = i/10*6.283; dot(x+Math.cos(a)*r*.9, y+Math.sin(a)*r*.9, r*.38, '#fff'); }
+  ctx.save(); ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip();
+  const k = Math.max(2*r/img.width, 2*r/img.height); ctx.drawImage(img, x-img.width*k/2, y-img.height*k/2, img.width*k, img.height*k); ctx.restore();
+}
+
+/* ---------- banco local: galeria e fundo enviado ---------- */
+function db(store, op, val, key) {
+  return new Promise((ok, fail) => {
+    const o = indexedDB.open('vidmaker', 1);
+    o.onupgradeneeded = () => { o.result.createObjectStore('videos', { autoIncrement:true }); o.result.createObjectStore('kv'); };
+    o.onerror = () => fail(o.error);
+    o.onsuccess = () => {
+      const tx = o.result.transaction(store, 'readwrite'), st = tx.objectStore(store);
+      const q = op === 'keys' ? st.getAllKeys() : op === 'put' ? st.put(val, key) : st[op](val);
+      tx.oncomplete = () => ok(q.result); tx.onerror = tx.onabort = () => fail(tx.error);
+    };
+  });
+}
+async function gallery() {
+  const [list, keys] = [await db('videos','getAll'), await db('videos','keys')], root = $('#gallery');
+  root.innerHTML = list.length ? '' : '<p class="empty">Os vídeos que você baixar aparecem aqui.</p>';
+  list.forEach((v,i) => {
+    const el = document.createElement('article'); el.className = 'card'; const url = URL.createObjectURL(v.blob);
+    el.innerHTML = `<video controls playsinline src="${url}"></video><span></span><div class="two"><a class="btn" download="vidmaker-${v.data}.${v.blob.type.includes('mp4') ? 'mp4' : 'webm'}" href="${url}">${icon('download')} Baixar</a><button type="button">${icon('trash')} Apagar</button></div>`;
+    el.querySelector('span').textContent = v.nome;
+    el.querySelector('button').onclick = async () => { await db('videos','delete',keys[i]); gallery(); };
+    root.prepend(el);
+  });
+}
+async function setBg(src, keep) {
+  try { state.meuFundo = typeof src === 'string' ? await toBitmap(src) : await createImageBitmap(src); if (keep) await db('kv','put',src,'fundo'); draw(offset); }
+  catch (e) { status('Não consegui abrir essa imagem. O site pode bloquear o uso por link; baixe e envie o arquivo.'); }
+}
+function extras() {
+  for (const id of ['balao','capFont','capAnim']) { const el = $('#'+id); el.value = state[id] || el.value; el.onchange = async () => { state[id] = el.value; save(); await document.fonts.load(`20px "${state.capFont || 'Baloo 2'}"`); draw(offset); }; }
+  $('#bgFile').onchange = (e) => e.target.files[0] && setBg(e.target.files[0], true);
+  $('#bgUrl').onchange = (e) => { const u = e.target.value.trim(); if (u) setBg(u, true); };
+  $('#bgClear').onclick = async () => { state.meuFundo = null; $('#bgUrl').value = ''; await db('kv','delete','fundo'); draw(offset); };
+  db('kv','get','fundo').then((v) => v && setBg(v)).catch(() => {});
+  gallery().catch(() => {});
+}
 init();
+extras();
